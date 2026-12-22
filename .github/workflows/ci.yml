@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -40,13 +41,13 @@ jobs:
         run: npm test
 
   # ── deploy ──────────────────────────────────────────────────────────
-  # Push to main only, and only once the tests above are green. SSHes into
+  # Push or manual dispatch on main, and only once the tests above are green. SSHes into
   # the EC2 box and runs deploy/deploy.sh (pull → build → migrate → swap →
   # health-check). Requires repo secrets: EC2_HOST, EC2_USER, EC2_SSH_KEY.
   deploy:
     name: deploy to ec2
     needs: backend
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_EC2_ENABLED == 'true'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && vars.DEPLOY_EC2_ENABLED == 'true'
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-ec2
