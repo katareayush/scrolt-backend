@@ -48,13 +48,15 @@ healthRouter.get('/', (_req, res) => {
 });
 
 /**
- * Readiness probe. Pings DB and Redis with short timeouts. Returns 503
+ * Readiness probe. Pings DB and Redis with bounded timeouts. Returns 503
  * if either fails so loadbalancers can route around an instance whose
  * upstreams are down. Use this for `livenessProbe` / `readinessProbe`
  * in k8s-style deployments.
  */
 healthRouter.get('/ready', async (_req, res) => {
-  const timeout = 2_000;
+  // The DB pool allows 15 seconds for a Neon cold start. Give that attempt
+  // time to finish before declaring the service unavailable.
+  const timeout = 20_000;
   const started = Date.now();
 
   const [db, redisCheck] = await Promise.all([
